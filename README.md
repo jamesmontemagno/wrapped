@@ -27,6 +27,7 @@ small public snapshot after the owner confirms publication; the rest of the repo
 - The video end screen renders a downloadable file only when you click **Download video**. **Share video** opens platform choices for your Wrapped link; attach the downloaded video yourself, or share the prepared file through your device's share sheet.
 - Resilient loading: rate-limit countdown, friendly 404, offline screen, a search-based calendar estimate when no exact calendar is available, and a dated browser cache ("Updated 3 hours ago · Refresh") for Wrapped, Compare and Repo Wrapped.
 - **Save for offline:** one click builds a ZIP with a self-contained `index.html`, `wrapped.json`, every card as a PNG and your video if you already rendered it. Open it later with no network, or import it back on the landing page.
+- **Publish on your own GitHub Pages:** Share can build `wrapped-site.zip` with a reviewed, read-only report, cards, and an optional freshly rendered video. Use the [personal Pages template source](templates/personal-wrapped-pages/README.md) in your own repository, copy in the ZIP, and push; its Action validates and deploys the static files. Visitors open your report directly; **Make your own Wrapped** returns them here. Local AI aggregates, private counts, and billing details require separate opt-ins.
 - Accessibility: skip link, visible focus, reduced-motion support, text equivalents for charts, axe-checked.
 
 ### Phase 2
@@ -69,6 +70,7 @@ Screenshots are rendered from the demo routes (sample data). Re-render them with
 - **Private contributions:** off by default. With the switch off, a token run uses public searches only and drops private and unknown-visibility items, so nothing private reaches the dashboard, cards, video or an offline ZIP.
 - **Copilot permissions:** the useful fine-grained permission is **Plan: read**, which powers premium-request and AI-credit usage. The *Copilot Requests* permission is for authenticating Copilot calls, adds no stats and is never requested. Enterprise- or org-managed seats usually have no personal usage data, so those cards show an empty state.
 - **Offline ZIP:** built in the browser, never uploaded. It contains the numbers shown on the page (including private counts if that switch was on), never the token.
+- **Personal Pages publishing ZIP:** separate from the offline and hosted public-share formats. Only reviewed computed stats are exported; local AI aggregates (without repository breakdown), private counts, and billing details are opt-in. HTML, embedded/downloadable JSON, cards, and a freshly rendered video use the same selected snapshot. Public-only export of a private-inclusive report requires starting over with private contributions off. The application does not upload the ZIP or request GitHub write access. Once you commit it, the ZIP and deployed assets are public; `noindex` is not access control, and removing the page does not remove Git history or downloaded copies.
 - **Copilot export:** parsed in the browser. The export script emits aggregates only (counts, models, hours, per surface), never prompts, replies, code, paths or session names; from VS Code chat logs it reads only each request's time, model and token counts. By default it is held in memory; "Remember on this device" is an opt-in that saves only the validated numbers to `localStorage`, with a **Remove** button. The offline ZIP and the main card ZIP never include it.
 - **Badge:** generated locally. Nothing is uploaded; you commit the SVG yourself.
 - Stored locally: a dated cache in IndexedDB (`github-wrapped`): public HTTP responses, finished Wrapped/Compare results and complete repository reports, each with the time it was fetched. A current-year result is reused until the UTC day it covers ends (at most 24 h) and a past year for 30 days; after that it is fetched again automatically, and the older copy is only shown if GitHub's rate limit is hit. Anything older than 90 days is deleted. Every live result shows "Updated … ago" with a **Refresh** button that skips the saved copy. Saved data is plain IndexedDB (readable by anyone using this browser profile), so the About page has a **Clear cached data** button that removes all of it.
@@ -112,6 +114,7 @@ src/
   cards/      image card definitions and renderCard
   video/      scenes, timeline, audio, preview panel, WebCodecs/mediabunny MP4 export
   share/      share panel (link, text, preview), public snapshot contract and anonymous share view
+  publish/    reviewed personal Pages export (static report, data, cards, optional fresh video)
 scripts/    export-copilot-usage.mjs (local Copilot app, CLI and VS Code history → aggregates JSON)
 prompts/    export-agent-usage.md (paste into each coding agent → agent-usage.<harness>.jsonl; includes a merge prompt) and its JSON Schema
 e2e/        Playwright specs and QA scripts (axe, video, golden cards, README shots)
@@ -155,6 +158,12 @@ Node 20.19+, 22.12+ or 24 is required.
    - In Actions these can be set as repository variables of the same names; otherwise they are derived from the repository name and owner, so renames and org transfers keep working.
 
 Link previews use one generic image (`public/og-image.png`) because the site is static and cannot render per-user previews. Public share reads/writes require the Azure Functions API and Table Storage configured by `auth-broker/infra`; set `VITE_AUTH_BROKER_URL` and `VITE_GITHUB_APP_CLIENT_ID` in the Pages build variables to enable sign-in and publishing.
+
+### Personal report template
+
+`templates/personal-wrapped-pages/` is the source of the published template repository [jamesmontemagno/wrapped-pages-template](https://github.com/jamesmontemagno/wrapped-pages-template), not the full app. The Pages build reads the `VITE_PUBLISH_TEMPLATE_URL` repository variable to show the template link in Share. When the template source changes here, push the same contents to that repository.
+
+Users create their own public repo with **Use this template**, clone it, copy `wrapped-site.zip` into the root, commit/push, and select **GitHub Actions** under Pages settings once. Updating means replacing the ZIP. No additional sign-in permissions or backend storage are needed. Export is capped at 90 MiB (150 MiB expanded); browser uploads are capped at 25 MiB per file, so larger bundles need local Git. Video can be omitted, and each binary update accumulates Git history. Template validation uses Python's standard library: `python -m unittest discover -s templates/personal-wrapped-pages/tools -p "test_*.py"`.
 
 ## Brand layer
 

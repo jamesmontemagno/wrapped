@@ -47,6 +47,7 @@ export interface ViewerOptions {
   images: ViewerImage[]
   /** Relative path of a video that is in the bundle, e.g. `video.mp4`. */
   video?: string | null
+  publication?: { extraSection: string }
 }
 
 const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '\u2028': '&#8232;', '\u2029': '&#8233;' }
@@ -564,6 +565,7 @@ export function buildViewerHtml(options: ViewerOptions): string {
     workSection(stats),
     voiceSection(stats),
     copilotSection(stats),
+    options.publication?.extraSection ?? null,
     yearsSection(stats),
     boostSection(stats),
     galleryHtml(options.images, video || null),
@@ -577,6 +579,7 @@ export function buildViewerHtml(options: ViewerOptions): string {
     ['work', 'Work'],
     ['voice', 'Voice'],
     ['copilot', 'Copilot'],
+    ['local-ai', 'Local AI usage'],
     ['years', 'Years'],
     ['boost', 'Extra numbers'],
     ['cards', 'Cards'],
@@ -587,7 +590,9 @@ export function buildViewerHtml(options: ViewerOptions): string {
     .map(([id, label]) => `<li><a href="#${id}">${esc(label)}</a></li>`)
     .join('')
 
-  const footerSite = siteUrl
+  const footerSite = options.publication && siteUrl
+    ? `<p><a href="${esc(siteUrl)}" rel="noopener noreferrer">Make your own Wrapped</a></p>`
+    : siteUrl
     ? `<p>Want the full interactive version? Open <a href="${esc(siteUrl)}" rel="noopener noreferrer">GitHub Wrapped</a> and choose “Open a saved Wrapped”.</p>`
     : ''
 
@@ -598,14 +603,19 @@ export function buildViewerHtml(options: ViewerOptions): string {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>${esc(name)}’s ${esc(String(stats.year))} GitHub Wrapped (saved copy)</title>
+<title>${esc(name)}’s ${esc(String(stats.year))} GitHub Wrapped${options.publication ? '' : ' (saved copy)'}</title>
+${options.publication ? `<meta property="og:title" content="${esc(name)}'s ${stats.year} GitHub Wrapped">
+<meta property="og:description" content="A personal snapshot of a year on GitHub.">
+<meta name="twitter:card" content="summary">` : ''}
 <style>${STYLE}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="top"><div class="wrap">
-<div class="brand">${GITHUB_MARK}<span>GitHub Wrapped</span><span class="pill">Saved copy</span></div>
+<div class="brand">${GITHUB_MARK}<span>GitHub Wrapped</span><span class="pill">${options.publication ? 'Published snapshot' : 'Saved copy'}</span></div>
+${options.publication ? footerSite : ''}
 <nav aria-label="Sections"><ul>${navItems}</ul></nav>
 </div></header>
 <main id="main" class="wrap" tabindex="-1">
@@ -613,7 +623,7 @@ ${heroSection(stats)}
 ${sections.join('\n')}
 </main>
 <footer><div class="wrap">
-<p>Saved on ${esc(savedOn)} from GitHub Wrapped.</p>
+<p>${options.publication ? 'Published snapshot created' : 'Saved'} on ${esc(savedOn)} from GitHub Wrapped.</p>
 ${footerSite}
 <p>${esc(options.trademarkNotice)}</p>
 </div></footer>

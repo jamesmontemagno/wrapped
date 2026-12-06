@@ -11,7 +11,8 @@ import type { CopilotCliUsage, CopilotSurfaceId, CopilotSurfaceUsage, SurfaceId 
  * The export never changes what GitHub reported: `withLocalCopilot` returns a copy that carries the export as
  * `localCopilot`, marks the Copilot chapter as detected and swaps in an archetype read from the export. The video,
  * the cards and the dashboard all read that copy. `withoutLocalCopilot` hands the original back, which is what saving
- * and sharing use, so a private export can never leave the device through them.
+ * and hosted sharing use. The separate personal Pages exporter can explicitly opt into normalized local aggregates
+ * after a publication review; it does not change the offline or hosted-sharing defaults.
  */
 
 export const LOCAL_ARCHETYPE_THRESHOLDS = {

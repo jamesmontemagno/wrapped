@@ -33,6 +33,7 @@ jobs:
         env:
           VITE_BASE: ${{ vars.VITE_BASE || format('/{0}/', github.event.repository.name) }}
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+          VITE_PUBLISH_TEMPLATE_URL: ${{ vars.VITE_PUBLISH_TEMPLATE_URL }}
           # "Sign in with GitHub": both must be set (repo variables) for sign-in to turn on; otherwise the PAT flow stays.
           VITE_GITHUB_APP_CLIENT_ID: ${{ vars.VITE_GITHUB_APP_CLIENT_ID }}
           VITE_AUTH_BROKER_URL: ${{ vars.VITE_AUTH_BROKER_URL }}

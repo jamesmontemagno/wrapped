@@ -169,12 +169,17 @@ const privacy: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'code',
     title: 'Your Copilot history stays put',
-    text: 'If you add a Copilot export (app, CLI or VS Code), you choose a JSON file on your own device. It is read inside this tab and never uploaded or sent anywhere.',
+    text: 'If you add a Copilot export (app, CLI or VS Code), you choose a JSON file on your own device. It is read inside this tab, never uploaded by the app, and excluded from offline ZIPs and hosted public-share snapshots. The separate personal Pages export can include normalized local AI aggregates only after you explicitly opt in and review them.',
   },
   {
     icon: 'share',
     title: 'Sharing is your call',
     text: 'Videos, images and the profile badge are generated locally in your browser. When public sharing is configured, a public link is only uploaded after you confirm; it contains a small allow-listed snapshot, not the full report. The API checks the snapshot shape and account owner, but cannot independently verify every submitted number. You can unpublish it from Share or under Your public links below.',
+  },
+  {
+    icon: 'share',
+    title: 'Your own public Pages report',
+    text: 'Publish on GitHub Pages builds a read-only ZIP on your device for your own template repository. Private counts, local AI aggregates, and billing details each require opt-in. The page, JSON, images, and optional fresh video share the same reviewed snapshot. You commit and deploy it yourself; the app requests no GitHub write permissions. The ZIP and site become public. Noindex is not access control, and removing the page does not erase old Git history or downloaded copies.',
   },
 ]
 

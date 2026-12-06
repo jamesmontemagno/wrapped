@@ -94,7 +94,7 @@ const fail = (path: string): never => {
   throw new Invalid(path)
 }
 
-type Check = (value: unknown, path: string) => void
+type Check = (value: unknown, path: string, stripUnknown?: boolean) => void
 
 const MAX_STRING = 20_000
 
@@ -125,25 +125,28 @@ const oneOf =
   }
 const nullable =
   (check: Check): Check =>
-  (v, p) => {
-    if (v !== null) check(v, p)
+  (v, p, stripUnknown) => {
+    if (v !== null) check(v, p, stripUnknown)
   }
 const optional =
   (check: Check): Check =>
-  (v, p) => {
-    if (v !== undefined) check(v, p)
+  (v, p, stripUnknown) => {
+    if (v !== undefined) check(v, p, stripUnknown)
   }
 const list =
   (check: Check, max: number, exactly?: number): Check =>
-  (v, p) => {
+  (v, p, stripUnknown) => {
     if (!Array.isArray(v) || v.length > max || (exactly !== undefined && v.length !== exactly)) fail(p)
-    ;(v as unknown[]).forEach((item, i) => check(item, `${p}[${i}]`))
+    ;(v as unknown[]).forEach((item, i) => check(item, `${p}[${i}]`, stripUnknown))
   }
 const shape =
   (fields: Record<string, Check>): Check =>
-  (v, p) => {
+  (v, p, stripUnknown) => {
     if (!isRecord(v)) return fail(p)
-    for (const key of Object.keys(fields)) (fields[key] as Check)(v[key], `${p}.${key}`)
+    for (const key of Object.keys(fields)) (fields[key] as Check)(v[key], `${p}.${key}`, stripUnknown)
+    if (stripUnknown) {
+      for (const key of Object.keys(v)) if (!Object.hasOwn(fields, key)) delete v[key]
+    }
   }
 const stat = (value: Check): Check => shape({ value, provenance: oneOf('exact', 'sampled', 'detected', 'estimated', 'unavailable'), note: optional(str) })
 const accent: Check = (v, p) => {
@@ -301,6 +304,19 @@ function sanitizeLinks(stats: WrappedStats): void {
   }
   const pr = stats.boost?.biggestPr
   if (pr) pr.url = safeGithubUrl(pr.url, repoUrl(pr.repo))
+}
+
+/** A fresh, allow-listed computed snapshot for publication; existing saved-file behavior is unchanged. */
+export function publicationStats(value: WrappedStats): WrappedStats {
+  const stats = structuredClone(value)
+  try {
+    statsShape(stats, 'stats', true)
+  } catch (error) {
+    if (error instanceof Invalid) throw new SavedFileError('not-wrapped', error.message)
+    throw error
+  }
+  sanitizeLinks(stats)
+  return stats
 }
 
 /** Validates already-parsed JSON and returns the envelope with sanitised stats. Throws `SavedFileError`. */

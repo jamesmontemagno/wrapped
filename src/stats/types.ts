@@ -310,7 +310,8 @@ export interface WrappedStats {
   boost: BoostStats | null
   /**
    * The visitor's own Copilot export (app, CLI and VS Code), blended in memory by `withLocalCopilot`. It is never
-   * fetched, never part of the computed stats, and always stripped before saving or sharing.
+   * fetched or part of computed stats. Offline and hosted public shares strip it; the separate personal
+   * Pages export includes normalized aggregates only after explicit publication opt-in.
    */
   localCopilot?: CopilotCliUsage
   /** Human-readable caveats shown on the Methodology/footnote UI (e.g. "Calendar from fallback"). */
