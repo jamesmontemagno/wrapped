@@ -264,12 +264,14 @@ export interface CollectedData {
   /** Current stars on other people's public repos where GitHub lists this account as a member. */
   collaboratorStars: Counted
   starsGiven: Counted
+  /** All searchable commits, authored pull requests, and authored issues were retained for the selected year. */
+  activityComplete?: boolean
   samples: {
-    /** up to ~300 PRs authored in the year (created/closed/merged timestamps) */
+    /** Authored PRs in the selected year; all available results signed in, up to 300 signed out. */
     pullRequests: RawPr[]
-    /** up to ~200 issues authored in the year */
+    /** Authored issues in the selected year; all available results signed in, up to 200 signed out. */
     issues: RawIssue[]
-    /** Up to 300 distinct commits spread across the year. */
+    /** Distinct commits in the selected year; all available results signed in, up to 300 signed out. */
     commits: RawCommit[]
     /** threads commented on / reviewed in the year (sampled) */
     commentedThreads: RawThread[]

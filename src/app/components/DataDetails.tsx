@@ -87,7 +87,7 @@ const legend: {
     icon: 'info',
     chip: '≈ estimated',
     title: 'Worked out from a sample',
-    text: 'GitHub only lets us read the first 1,000 search results, so timing, word clouds, and top repositories come from a sample of up to 300 items.',
+    text: 'Signed-out reports use up to 300 commits, 300 pull requests, and 200 issues. Signed-in reports page through all available commits, pull requests, and issues for the selected year, splitting busy date ranges to avoid GitHub’s 1,000-result search cap. A + marks repository activity that may be incomplete.',
   },
   {
     tone: 'soft',

@@ -264,7 +264,7 @@ export function HourlyChart({ stats }: { stats: WrappedStats }) {
             <span>11 PM</span>
           </div>
           <p className="wr-hours__foot">
-            Based on <CountUp text={formatInt(timing.sampleSize)} /> sampled public {plural(timing.sampleSize, 'commit')}, in the time zone
+            Based on <CountUp text={formatInt(timing.sampleSize)} /> collected {plural(timing.sampleSize, 'commit')}, in the time zone
             you committed from.
           </p>
         </>

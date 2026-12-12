@@ -129,14 +129,14 @@ export interface Totals {
 }
 
 export interface TimingStats {
-  /** length 24, commit counts by local author hour (sampled). */
+  /** Length 24, collected commit counts by local author hour. */
   hourly: number[]
   sampleSize: number
   /** 0-23, null if no sample */
   peakHour: number | null
-  /** share of sampled commits 22:00-04:59 */
+  /** Share of collected commits 22:00-04:59. */
   nightShare: number
-  /** share of sampled commits 05:00-08:59 */
+  /** Share of collected commits 05:00-08:59. */
   morningShare: number
   chronotype: 'night-owl' | 'early-bird' | 'daytime' | 'unknown'
 }
@@ -172,8 +172,10 @@ export interface PrStats {
 export interface TopRepo {
   fullName: string
   url: string
-  /** activity count attributed to this repo in the stats year (commits+PRs+issues, sampled) */
+  /** Observed commits + authored PRs + authored issues in the selected year. */
   activity: number
+  /** Absent in older reports. False or absent means the activity count is a lower bound. */
+  activityComplete?: boolean
   isOwn: boolean
   language: string | null
   /** Stars (all-time) when known; 0 means "unknown" (e.g. repos the user doesn't own) and UIs must hide it. */

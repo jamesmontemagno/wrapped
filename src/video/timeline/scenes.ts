@@ -27,6 +27,7 @@ import {
   formatLongDate,
   formatNumber,
   formatPercent,
+  formatRepoActivity,
   formatShortDate,
   hourLabel,
   monthName,
@@ -238,13 +239,13 @@ function repos(c: SceneCtx) {
     list.map((repo) => ({
       label: [repo.fullName, repo.language].filter(Boolean).join(' · '),
       fraction: repo.activity / max,
-      value: `≈${formatNumber(repo.activity)}`,
+      value: formatRepoActivity(repo),
     })),
     band(b, 0, top),
   )
   const hasOss = oss.provenance !== 'unavailable' && oss.value > 0
   const meta = [
-    list.length ? 'Sampled contributions' : '',
+    list.length ? list.every((repo) => repo.activityComplete) ? 'Collected activity' : 'Observed activity; more may exist' : '',
     hasOss ? `${formatStatNumber(oss)} open source PRs` : '',
     hasOss && stats.prs.ossRepos.provenance !== 'unavailable' ? `${formatStatNumber(stats.prs.ossRepos)} repos` : '',
   ]

@@ -64,24 +64,24 @@ export const dataSources: DataSourceNote[] = [
     source: 'GitHub commit search, by author and date written. Flashback counts each commit ID (SHA) once across all repositories, even when projects share history.',
     query: 'GET /search/commits?q=author:{user} author-date:{range}',
     caveat:
-      'GitHub searches default branches only and returns up to 1,000 matches per date range. Flashback searches up to four ranges. ' +
-      'A + means at least that many distinct commits were found before a request or paging limit. Timing, word clouds, and top repositories use up to 300 distinct commits. ' +
+      'GitHub searches default branches only and returns up to 1,000 matches per query. Signed-in reports split busy date ranges and read every available page. ' +
+      'Signed-out reports keep bounded paging and retain up to 300 distinct commits. A + means more may exist. ' +
       `${PRIVATE_NOTE} ${LARGER_NOTE}`,
   },
   {
     id: 'timing',
     stat: 'When you code: hour, weekday, and coding rhythm',
-    source: 'The sampled commits above, read in the time zone each commit was written in.',
+    source: 'The collected commits above, read in the time zone each commit was written in.',
     caveat:
       'GitHub keeps each commit\'s own UTC offset, so a 23:15 commit from California counts as 23:15, not as the next morning in UTC. ' +
-      'It is based on up to 300 commits spread across the year, so treat it as a strong hint rather than an exact tally. ' +
+      'Signed in, it uses all available commits for the selected year. Signed out, it uses up to 300 commits spread across the year. ' +
       'Commits with a wrongly configured clock or time zone will be placed wrongly.',
   },
   {
     id: 'commit-words',
     stat: 'Commit-message word cloud',
-    source: 'The sampled commits above (the first line of each message).',
-    caveat: 'Up to 300 commits, so very frequent words are reliable and rare ones are not. Common filler words are removed.',
+    source: 'The collected commits above (the first line of each message).',
+    caveat: 'All available commits signed in; up to 300 signed out. Common filler words are removed.',
   },
   {
     id: 'pull-requests',
@@ -106,15 +106,15 @@ export const dataSources: DataSourceNote[] = [
   {
     id: 'pr-speed',
     stat: 'Fastest and slowest pull requests, time to merge, and top repositories',
-    source: 'The sampled pull requests above, which carry their created, closed, and merged timestamps.',
-    caveat: 'Based on up to 300 pull requests spread across the year. If you opened more than that, the extremes may sit outside the sample.',
+    source: 'The collected pull requests above, which carry their created, closed, and merged timestamps.',
+    caveat: 'Signed-in reports read all available authored pull requests for the selected year. Signed-out reports retain up to 300; extremes may sit outside that sample. Repository activity adds collected commits, authored pull requests, and authored issues, not everyone’s repository-wide activity. A + marks incomplete coverage.',
   },
   {
     id: 'issues-opened',
     stat: 'Issues opened',
     source: 'GitHub Search API: issue search, in two date ranges.',
     query: 'GET /search/issues?q=type:issue author:{user} created:{range}',
-    caveat: `Counted by the day the issue was opened. Titles come from a sample of up to 200. ${PRIVATE_NOTE} ${LARGER_NOTE}`,
+    caveat: `Counted by the day the issue was opened. Signed-in reports retain all available issues; signed-out reports retain up to 200. ${PRIVATE_NOTE} ${LARGER_NOTE}`,
   },
   {
     id: 'issues-closed',

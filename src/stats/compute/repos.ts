@@ -1,4 +1,4 @@
-/** Top repositories by sampled activity (commits + PRs + issues). */
+/** Top repositories by collected activity (commits + PRs + issues). */
 import type { CollectedData, RawRepo } from '../../data/types.ts'
 import type { TopRepo } from '../types.ts'
 import type { CleanSamples } from './shared.ts'
@@ -12,7 +12,7 @@ export interface RepoActivity {
 }
 
 /**
- * Activity per repo (key = lower-cased `owner/name`) = sampled commits + PRs + issues in the stats year.
+ * Activity per repo (key = lower-cased `owner/name`) = collected commits + PRs + issues in the stats year.
  * Reviewers who author little code would otherwise get an empty list, so when none of those exist the
  * reviewed/commented threads are used instead.
  */
@@ -48,6 +48,8 @@ export function computeTopRepos(data: CollectedData, activity: ReadonlyMap<strin
         fullName,
         url: raw?.url ?? `https://github.com/${fullName}`,
         activity: entry.activity,
+        activityComplete: data.activityComplete === true &&
+          data.samples.commits.length + data.samples.pullRequests.length + data.samples.issues.length > 0,
         isOwn: isOwnRepo(fullName, data.username),
         language: raw?.language ?? null,
         stars: raw?.stars ?? 0,

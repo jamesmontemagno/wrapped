@@ -3,6 +3,7 @@
  * Dates are `YYYY-MM-DD` calendar strings parsed by parts: no `Date` parsing of local time, so no timezone/DST drift.
  */
 import { parseIsoDate, weekdayOf } from './compute/dates.ts'
+import type { TopRepo } from './types.ts'
 
 const MONTHS = [
   'January',
@@ -37,6 +38,10 @@ function finite(n: number): number {
 export function formatNumber(n: number): string {
   const rounded = Math.round(finite(n))
   return numberFormat.format(rounded === 0 ? 0 : rounded)
+}
+
+export function formatRepoActivity(repo: Pick<TopRepo, 'activity' | 'activityComplete'>): string {
+  return `${formatNumber(repo.activity)}${repo.activityComplete ? '' : '+'}`
 }
 
 const COMPACT_UNITS = [

@@ -262,6 +262,11 @@ export async function collectAll(options: CollectOptions, deps: CollectDeps = {}
       },
       collaboratorStars: repoBundle.collaboratorStars,
       starsGiven,
+      activityComplete: [
+        { count: commits.counted, read: commits.sample.length },
+        { count: prs.opened, read: prs.sample.length },
+        { count: issues.opened, read: issues.sample.length },
+      ].every(({ count, read }) => count.ok && !count.incomplete && count.total === read),
       samples: {
         pullRequests: prs.sample,
         issues: issues.sample,
@@ -280,7 +285,7 @@ export async function collectAll(options: CollectOptions, deps: CollectDeps = {}
       progress.complete()
       return staleResult(stored)
     }
-    if (results && !rateLimited && degradedStats(data) === 0) {
+    if (results && !rateLimited && degradedStats(data) === 0 && (!authenticated || data.activityComplete)) {
       await results.set(data, now.getTime(), scope).catch(() => undefined)
     }
     options.onFresh?.()

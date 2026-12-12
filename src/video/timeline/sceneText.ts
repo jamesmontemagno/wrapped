@@ -3,7 +3,7 @@ import { localHighlights, usageBrand } from '../../copilotCli/blend.ts'
 import { chronotype, peakSlot, weekendShare } from '../../copilotCli/derive.ts'
 import { activeSurfaces, modelsModel } from '../../copilotCli/mediaModel.ts'
 import { chronotypeLine, commentedThreadsLabel, formatStatNumber } from '../../stats/copy.ts'
-import { formatDurationHours, formatLongDate, formatNumber, formatPercent, hourLabel, monthName, weekdayName } from '../../stats/format.ts'
+import { formatDurationHours, formatLongDate, formatNumber, formatPercent, formatRepoActivity, hourLabel, monthName, weekdayName } from '../../stats/format.ts'
 import type { VideoAspectId } from '../../render/types.ts'
 import type { WrappedStats } from '../../stats/types.ts'
 import type { SceneId, VideoKind } from './cues.ts'
@@ -32,8 +32,8 @@ export function sceneText(stats: WrappedStats, id: SceneId, kind: VideoKind, asp
       return ['Top language', stats.languages[0]?.name ?? '', ...stats.languages.slice(0, 5).map((l) => `${l.name} ${formatPercent(l.share, 0)}`)]
     case 'repos': {
       const oss = stats.prs.ossPullRequests.value
-      return ['Where you shipped', ...stats.topRepos.slice(0, aspect === 'square' ? 3 : 4).map((r) => `${r.fullName} ${r.language ?? ''} ${r.activity}`),
-        stats.topRepos.length ? 'Sampled contributions' : '', oss > 0 ? `${oss} open source PRs ${formatStatNumber(stats.prs.ossRepos)} repos` : '',
+      return ['Where you shipped', ...stats.topRepos.slice(0, aspect === 'square' ? 3 : 4).map((r) => `${r.fullName} ${r.language ?? ''} ${formatRepoActivity(r)}`),
+        stats.topRepos.length ? stats.topRepos.every((repo) => repo.activityComplete) ? 'Collected activity' : 'Observed activity; more may exist' : '', oss > 0 ? `${oss} open source PRs ${formatStatNumber(stats.prs.ossRepos)} repos` : '',
         ...(stats.collaborators.length ? ['Top collaborators', ...stats.collaborators.slice(0, aspect === 'landscape' ? 4 : 5).map((p) => p.login)] : [])]
     }
     case 'streak': {

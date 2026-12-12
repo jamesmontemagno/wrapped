@@ -693,7 +693,12 @@ describe('collectAll: Boost', () => {
     expect(data.calendar.days[0].date).toBe('2025-01-01')
     expect(data.calendar.days.at(-1)?.date).toBe('2025-12-31')
     expect(data.calendar.previousYearTotal).toBe(1234)
-    expect(data.warnings).toEqual([])
+    // The fixture advertises more PRs and issues than it returns.
+    expect(data.activityComplete).toBe(false)
+    expect(data.warnings).toEqual([
+      'Not all of your pull requests could be loaded; counts and repository activity may be incomplete.',
+      'Not all of your issues could be loaded; counts and repository activity may be incomplete.',
+    ])
 
     expect(fake.requests.length).toBeGreaterThan(0)
     expect(fake.requests.every((request) => request.headers.get('authorization') === `Bearer ${TOKEN}`)).toBe(true)
@@ -720,7 +725,11 @@ describe('collectAll: Boost', () => {
     // Only public reviews count: three of the five are public.
     expect(data.boost?.reviewOutcomes).toEqual({ approved: 3, changesRequested: 0, commented: 0 })
     expect(data.calendar.source).toBe('graphql')
-    expect(data.warnings).toEqual([])
+    expect(data.activityComplete).toBe(false)
+    expect(data.warnings).toEqual([
+      'Not all of your pull requests could be loaded; counts and repository activity may be incomplete.',
+      'Not all of your issues could be loaded; counts and repository activity may be incomplete.',
+    ])
     expect(JSON.stringify(data)).not.toContain(TOKEN)
   })
 
@@ -989,9 +998,17 @@ describe('collectAll: result cache', () => {
   it('saves token runs apart, only for the same token owner and mode, without ETags or the token', async () => {
     const cache = freshCache()
     const publicData = await setup({ deps: { cache } }).collect()
-    const authed = setupBoost({}, { deps: { cache } })
+    const authed = setupBoost({}, {
+      deps: { cache },
+      mock: {
+        respond: (call) => /type:(?:pr|issue) author:MonaLisa created:/.test(query(call))
+          ? jsonResponse(searchBody(0))
+          : undefined,
+      },
+    })
     const data = await authed.collect({ token: 'ghp_secret_value', viewer: 'MonaLisa' })
 
+    expect(data.activityComplete).toBe(true)
     expect(authed.github.calls.length).toBeGreaterThan(0)
     expect(JSON.stringify(data)).not.toContain('ghp_secret_value')
     expect(authed.github.calls.every((call) => call.headers.get('if-none-match') === null)).toBe(true)
@@ -1027,6 +1044,13 @@ describe('collectAll: result cache', () => {
     await unknown.collect({ token: 'ghp_secret_value' })
     expect(unknown.github.calls.length).toBeGreaterThan(0)
     expect(await cache.results.get(USERNAME, 2025, { mode: 'boost' })).toBeUndefined()
+  })
+
+  it('does not save a signed-in report when authored activity details are incomplete', async () => {
+    const cache = freshCache()
+    const data = await setupBoost({}, { deps: { cache } }).collect({ token: 'test', viewer: USERNAME })
+    expect(data.activityComplete).toBe(false)
+    expect(await cache.results.get(USERNAME, 2025, { mode: 'boost', viewer: USERNAME })).toBeUndefined()
   })
 
   it('returns the saved result with a warning when GitHub is rate limited on core', async () => {

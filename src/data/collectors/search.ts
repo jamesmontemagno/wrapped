@@ -2,7 +2,7 @@
  * Search API plumbing shared by the activity and Copilot collectors.
  *
  * `total_count` counts matches, not unique commits: the same SHA can appear in multiple repositories.
- * Only commit searches need additional pages to establish distinct counts.
+ * Signed-in activity searches page all available details; commits also need paging to establish distinct counts.
  */
 import { dig, expectArray, expectRecord, bool, num, str, strOr } from '../json.ts'
 import type { Counted, RawCommit, RawIssue, RawPr, RawThread } from '../types.ts'
@@ -16,6 +16,7 @@ export interface SearchRequest {
   terms: string[]
   perPage: number
   page?: number
+  after?: string
   sort?: string
   step: string
 }
@@ -24,6 +25,7 @@ export interface SearchPage<T> {
   total: number
   incomplete: boolean
   items: T[]
+  nextCursor?: string | null
 }
 
 export function searchPath(request: Pick<SearchRequest, 'kind' | 'terms' | 'perPage' | 'page' | 'sort'>): string {
@@ -45,15 +47,16 @@ export async function searchPage<T>(
   parseItem: (item: unknown) => T | null,
 ): Promise<SearchPage<T>> {
   const terms = scopedTerms(ctx, request.terms)
-  if (ctx.searchBatch && request.kind !== 'commits') {
+  if (ctx.searchBatch && request.kind !== 'commits' && ((request.page ?? 1) === 1 || request.after)) {
     try {
       const result = await ctx.searchBatch.search({
         type: request.kind === 'repositories' ? 'REPOSITORY' : 'ISSUE',
         query: [...terms, ...(request.sort ? [`sort:${request.sort}-desc`] : [])].join(' '),
         first: request.perPage,
+        after: request.after,
         step: request.step,
       })
-      return { total: result.total, incomplete: false, items: result.items.flatMap((item) => parseItem(item) ?? []) }
+      return { total: result.total, incomplete: false, items: result.items.flatMap((item) => parseItem(item) ?? []), nextCursor: result.nextCursor }
     } catch (error) {
       if (isFatal(error)) throw error
     }

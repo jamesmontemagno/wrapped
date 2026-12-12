@@ -1,5 +1,5 @@
 import { type Layout, type Rect, type RenderEnv, drawBigNumber, drawChip, drawText, formatNumber, splitRect } from '../../render/index.ts'
-import { formatList } from '../../stats/format.ts'
+import { formatList, formatRepoActivity } from '../../stats/format.ts'
 import type { TopRepo, WrappedStats } from '../../stats/types.ts'
 import { type ChipSpec, type Frame, type RankRow, beginFrame, drawRankRows, eyebrow, panel, starPath } from './kit.ts'
 
@@ -33,7 +33,7 @@ function heroCard(fr: Frame, repo: TopRepo | undefined, rect: Rect, numSize: num
   drawText(env, name, x, y, { size: f(78), weight: 780 }, { maxWidth: w, minSize: f(30) })
   const numTop = rect.y + rect.h - pad - f(54)
   const base = Math.min(Math.max(y + f(30) + numSize * 0.85, numTop - f(10)), numTop)
-  const num = drawBigNumber(env, repo.activity, x, base, { size: numSize, weight: 800, gradient: true, tabular: false, maxWidth: w * 0.62, format: (n) => `≈${formatNumber(n)}` })
+  const num = drawBigNumber(env, repo.activity, x, base, { size: numSize, weight: 800, gradient: true, tabular: false, maxWidth: w * 0.62, format: () => formatRepoActivity(repo) })
   drawText(env, 'activity', x + num.rect.w + f(16), base, { size: f(28), weight: 560, color: theme.textMuted })
   const metaY = rect.y + rect.h - pad - f(24) * 0.9
   let cx = x
@@ -58,7 +58,7 @@ export function drawRepos(env: RenderEnv, stats: WrappedStats, L: Layout): void 
   const maxA = Math.max(...repos.map((r) => r.activity), 1)
   const toRow = (r: TopRepo, i: number): RankRow => ({
     label: r.fullName,
-    value: `≈${formatNumber(r.activity)}`,
+    value: formatRepoActivity(r),
     frac: r.activity / maxA,
     color: theme.fx ? theme.chart[i + 1] : theme.chart[r.isOwn ? 0 : 2] ?? theme.accent,
   })

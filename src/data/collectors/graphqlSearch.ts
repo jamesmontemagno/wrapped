@@ -18,6 +18,7 @@ export interface BatchedSearch {
   /** Full GitHub search string, sort qualifier included. */
   query: string
   first: number
+  after?: string
   step: string
 }
 
@@ -25,6 +26,7 @@ export interface BatchedSearchResult {
   total: number
   /** REST Search item shape (`html_url`, `repository_url`, `user.login`, `pull_request.merged_at`...). */
   items: unknown[]
+  nextCursor?: string | null
 }
 
 const MAX_ALIASES = 6
@@ -34,11 +36,11 @@ const ISSUE_FIELDS = 'number title url createdAt closedAt state comments{ totalC
 const NODE_FIELDS = `__typename ...on PullRequest{ ${ISSUE_FIELDS} mergedAt } ...on Issue{ ${ISSUE_FIELDS} }`
 
 export function buildSearchQuery(searches: readonly Pick<BatchedSearch, 'type'>[]): string {
-  const params = searches.map((_, index) => `$q${index}:String!,$f${index}:Int!`).join(',')
+  const params = searches.map((_, index) => `$q${index}:String!,$f${index}:Int!,$a${index}:String`).join(',')
   const fields = searches.map((search, index) =>
     search.type === 'REPOSITORY'
-      ? `s${index}: search(query:$q${index},type:REPOSITORY,first:$f${index}){ repositoryCount }`
-      : `s${index}: search(query:$q${index},type:ISSUE,first:$f${index}){ issueCount nodes{ ${NODE_FIELDS} } }`,
+      ? `s${index}: search(query:$q${index},type:REPOSITORY,first:$f${index},after:$a${index}){ repositoryCount }`
+      : `s${index}: search(query:$q${index},type:ISSUE,first:$f${index},after:$a${index}){ issueCount pageInfo{ hasNextPage endCursor } nodes{ ${NODE_FIELDS} } }`,
   )
   return `query(${params}){ ${fields.join(' ')} }`
 }
@@ -70,9 +72,15 @@ export function toRestItem(node: unknown): Record<string, unknown> | null {
 function readAlias(data: unknown, index: number, type: GraphQLSearchType): BatchedSearchResult | null {
   const result = dig(data, `s${index}`)
   if (!isRecord(result)) return null
-  if (type === 'REPOSITORY') return { total: num(result.repositoryCount), items: [] }
+  const total = type === 'REPOSITORY' ? result.repositoryCount : result.issueCount
+  if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) return null
+  if (type === 'REPOSITORY') return { total, items: [] }
   const nodes = Array.isArray(result.nodes) ? result.nodes : []
-  return { total: num(result.issueCount), items: nodes.flatMap((node) => toRestItem(node) ?? []) }
+  const pageInfo = result.pageInfo
+  const nextCursor = isRecord(pageInfo)
+    ? pageInfo.hasNextPage === false ? null : str(pageInfo.endCursor) ?? undefined
+    : undefined
+  return { total, items: nodes.flatMap((node) => toRestItem(node) ?? []), nextCursor }
 }
 
 interface Pending {
@@ -118,6 +126,7 @@ export class SearchBatcher {
     batch.forEach(({ search }, index) => {
       variables[`q${index}`] = search.query
       variables[`f${index}`] = search.first
+      variables[`a${index}`] = search.after ?? null
     })
     this.requests++
     try {

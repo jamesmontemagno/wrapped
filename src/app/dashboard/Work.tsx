@@ -3,7 +3,7 @@ import type { WrappedStats } from '../../stats/types.ts'
 import type { ThreadHighlight, PrHighlight } from '../../stats/types.ts'
 import { languageColor } from '../../brand/languageColors.ts'
 import { formatCompact, formatHours, formatInt, formatPercent, plural } from '../fmt.ts'
-import { formatList } from '../../stats/format.ts'
+import { formatList, formatRepoActivity } from '../../stats/format.ts'
 import { Icon } from '../components/icons.tsx'
 import { CountUp } from '../components/CountUp.tsx'
 import { ExternalLink, ProvChip, Quiet, Section } from './common.tsx'
@@ -25,7 +25,12 @@ function TopRepos({ stats }: { stats: WrappedStats }) {
   return (
     <div className="wr-card wr-repos">
       <Heading as="h3" size="6" className="wr-h3">Where you spent your time</Heading>
-      <p className="wr-muted wr-card__sub">Top repositories by commits, pull requests, and issues.</p>
+      <p className="wr-muted wr-card__sub">
+        Top repositories by your commits, pull requests, and issues.{' '}
+        {repos.length > 0 && repos.every((repo) => repo.activityComplete)
+          ? 'All available results for the selected year.'
+          : 'Observed activity only; + means more may exist. Full collection requires sign-in and available GitHub data.'}
+      </p>
       {repos.length === 0 ? (
         <Quiet>No repository activity found yet.</Quiet>
       ) : (
@@ -56,7 +61,7 @@ function TopRepos({ stats }: { stats: WrappedStats }) {
                     </span>
                   )}
                   <span className="wr-repo__act">
-                    <CountUp text={formatInt(repo.activity)} /> {plural(repo.activity, 'action')}
+                    <CountUp text={formatRepoActivity(repo)} /> {plural(repo.activity, 'action')}
                   </span>
                 </div>
                 <div className="wr-bar" aria-hidden="true">

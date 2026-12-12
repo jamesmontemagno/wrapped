@@ -1,5 +1,5 @@
 /**
- * Search-based activity counts and samples.
+ * Search-based activity counts. Signed-in runs retain all available commits, PRs, and issues.
  *
  * The initial searches (up to 15, plus 4 for Copilot) queue first. Additional commit pages share the same
  * paced Search lane, behind the other stats, so a busy repository cannot starve them.
@@ -14,6 +14,7 @@ import type { CommitSearchProgress, Counted, RawCommit, RawIssue, RawPr, RawThre
 import { attempt, failedCount, settleAll, type CollectContext } from './context.ts'
 import type { ReposResult } from './repos.ts'
 import { parseCommit, parseIssue, parsePr, parseThread, searchCount, searchPage, sumPages, type SearchPage } from './search.ts'
+import { fullSearch } from './fullSearch.ts'
 
 const COMMIT_SAMPLE = 300
 const PR_SAMPLE = 300
@@ -42,6 +43,7 @@ export async function collectCommits(
   step: 'commits' | 'copilot' = 'commits',
   onProgress?: (progress: CommitSearchProgress) => void,
 ): Promise<CommitsResult> {
+  if (ctx.client.authenticated) return collectFullCommits(ctx, step, onProgress)
   const trailer = step === 'copilot'
   const what = trailer ? 'your Copilot co-authored commits' : 'your commits'
   const chunks = trailer ? [ctx.span] : chunksFor(ctx.span, 4)
@@ -55,7 +57,7 @@ export async function collectCommits(
     totalMatches: rangesRead === chunks.length && reliableTotal ? reportedMatches : null,
   })
   // Bound anonymous paging to one extra search window across all date ranges.
-  let extraPages = (MAX_SEARCH_PAGES - 1) * (ctx.client.authenticated ? chunks.length : 1)
+  let extraPages = MAX_SEARCH_PAGES - 1
   const jobs = chunks.map(async (chunk) => {
     const terms = [`author:${ctx.login}`, `author-date:${rangeQuery(chunk)}`]
     if (trailer) terms.unshift('"Co-authored-by: Copilot"')
@@ -104,6 +106,46 @@ export async function collectCommits(
   return { counted, sample, dates: ordered.map((c) => c.authoredAt) }
 }
 
+async function collectFullCommits(
+  ctx: CollectContext,
+  step: 'commits' | 'copilot',
+  onProgress?: (progress: CommitSearchProgress) => void,
+): Promise<CommitsResult> {
+  const trailer = step === 'copilot'
+  const what = trailer ? 'your Copilot co-authored commits' : 'your commits'
+  const unique = new Map<string, RawCommit>()
+  let checked = 0
+  const { values, failed } = await settleAll(ctx, what, (trailer ? [ctx.span] : chunksFor(ctx.span, 4)).map((span) =>
+    fullSearch(ctx, span, {
+      kind: 'commits',
+      terms: [...(trailer ? ['"Co-authored-by: Copilot"'] : []), `author:${ctx.login}`],
+      date: 'author-date',
+      sort: 'author-date',
+      step,
+      what,
+      parse: parseCommit,
+      key: (item) => `${item.repo.toLowerCase()}@${item.sha}`,
+      onPage: (page) => {
+        checked += page.items.length
+        for (const item of page.items) if (!unique.has(item.sha)) unique.set(item.sha, item)
+        onProgress?.({ checked, distinct: unique.size, totalMatches: null, state: 'counting' })
+      },
+    }),
+  ))
+  const incomplete = failed > 0 || values.some((value) => !value.complete)
+  const counted = !unique.size && (failed > 0 || incomplete)
+    ? failedCount()
+    : { total: unique.size, ok: true, incomplete }
+  onProgress?.({
+    checked,
+    distinct: unique.size,
+    totalMatches: failed || values.some((value) => value.incomplete) ? null : values.reduce((sum, value) => sum + value.total, 0),
+    state: !counted.ok ? 'unavailable' : incomplete ? 'partial' : 'complete',
+  })
+  const sample = [...unique.values()].sort((a, b) => Date.parse(b.authoredAt) - Date.parse(a.authoredAt))
+  return { counted, sample, dates: sample.map((commit) => commit.authoredAt) }
+}
+
 export interface PullRequestsResult {
   opened: Counted
   merged: Counted
@@ -114,7 +156,16 @@ export async function collectPullRequests(ctx: CollectContext): Promise<PullRequ
   const chunks = chunksFor(ctx.span, 4)
   const perPage = Math.min(MAX_PAGE_SIZE, Math.ceil(PR_SAMPLE / chunks.length))
   const openedJobs = chunks.map((chunk) =>
-    searchPage(
+    ctx.client.authenticated ? fullSearch(ctx, chunk, {
+      kind: 'issues',
+      terms: ['type:pr', `author:${ctx.login}`],
+      date: 'created',
+      sort: 'created',
+      step: 'prs',
+      what: 'your pull requests',
+      parse: parsePr,
+      key: (item) => `${item.repo.toLowerCase()}#${item.number}`,
+    }) : searchPage(
       ctx,
       {
         kind: 'issues',
@@ -130,7 +181,7 @@ export async function collectPullRequests(ctx: CollectContext): Promise<PullRequ
     searchCount(ctx, { kind: 'issues', terms: ['type:pr', `author:${ctx.login}`, 'is:merged', `created:${ctx.range}`], step: 'prs' }),
   )
   const [opened, merged] = await Promise.all([settleAll(ctx, 'your pull requests', openedJobs), mergedJob])
-  const sample = opened.values.flatMap((page) => page.items)
+  const sample = [...new Map(opened.values.flatMap((page) => page.items).map((item) => [`${item.repo.toLowerCase()}#${item.number}`, item])).values()]
   return { opened: sumPages(opened.values, opened.failed > 0), merged: merged ?? failedCount(), sample }
 }
 
@@ -143,7 +194,16 @@ export interface IssuesResult {
 export async function collectIssues(ctx: CollectContext): Promise<IssuesResult> {
   const halves = chunksFor(ctx.span, 2)
   const openedJobs = halves.map((half) =>
-    searchPage(
+    ctx.client.authenticated ? fullSearch(ctx, half, {
+      kind: 'issues',
+      terms: ['type:issue', `author:${ctx.login}`],
+      date: 'created',
+      sort: 'created',
+      step: 'issues',
+      what: 'your issues',
+      parse: parseIssue,
+      key: (item) => `${item.repo.toLowerCase()}#${item.number}`,
+    }) : searchPage(
       ctx,
       {
         kind: 'issues',
@@ -162,7 +222,7 @@ export async function collectIssues(ctx: CollectContext): Promise<IssuesResult> 
   return {
     opened: sumPages(opened.values, opened.failed > 0),
     closed: closed ?? failedCount(),
-    sample: opened.values.flatMap((page) => page.items),
+    sample: [...new Map(opened.values.flatMap((page) => page.items).map((item) => [`${item.repo.toLowerCase()}#${item.number}`, item])).values()],
   }
 }
 

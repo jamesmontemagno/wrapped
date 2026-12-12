@@ -23,8 +23,8 @@ const RESULT_STORE = 'results'
 const REPO_STORE = 'repos'
 export const CACHE_STORES = [HTTP_STORE, RESULT_STORE, REPO_STORE] as const
 const MAX_ENTRIES: Record<StoreName, number> = { http: 150, results: 24, repos: 12 }
-/** Version 4 refreshes reports saved before SHA deduplication, signed-in calendars, and collaborator stars. */
-const CACHE_VERSION = 4
+/** Version 5 refreshes reports saved before complete signed-in activity collection. */
+const CACHE_VERSION = 5
 
 type StoreName = (typeof CACHE_STORES)[number]
 
